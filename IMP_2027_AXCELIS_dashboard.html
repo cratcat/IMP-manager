@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>27년 IMP AXCELIS 설비 운영 방안 대시보드</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1d2433;--sub:#667085;--line:#e4e8ef;--acc:#2f6fed}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--tx:#e8ecf3;--sub:#9aa4b5;--line:#2a313d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+header{background:#1c2b4a;color:#fff;border-radius:10px;padding:18px 22px;margin-bottom:14px}
+header h1{margin:0 0 4px;font-size:20px}
+header p{margin:0;font-size:12px;opacity:.75}
+.bar-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bar-f input,.bar-f select,.bar-f button{padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font-size:13px}
+.bar-f select option{color:#111}
+.bar-f input::placeholder{color:rgba(255,255,255,.6)}
+.bar-f button{cursor:pointer}.bar-f button:hover{background:rgba(255,255,255,.25)}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{padding:8px 16px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:8px;cursor:pointer;font-size:14px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 12px;font-size:14px}
+.kpi .l{font-size:12px;color:var(--sub)}.kpi .v{font-size:28px;font-weight:700}.kpi .d{font-size:12px;color:var(--sub)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);flex:1}
+.bar i{display:block;height:100%}.bar.big{height:24px;border-radius:12px;flex:none}
+.lg{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--sub)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.row{display:flex;align-items:center;gap:10px;padding:4px 6px;border-radius:6px;cursor:pointer}
+.row:hover{background:var(--bg)}.row.sel{outline:2px solid var(--acc)}
+.gn{width:110px;font-size:12px;flex:none}.gc{width:40px;text-align:right;font-size:12px;color:var(--sub);flex:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);color:var(--sub);font-size:12px;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--tx)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:var(--bg)}
+.id{white-space:nowrap;color:var(--sub);font-variant-numeric:tabular-nums}
+.wt{font-size:11px;color:#d98a0b;margin-top:2px}
+.pr{padding:1px 8px;border-radius:10px;font-size:11px;background:var(--line);color:var(--sub)}
+.pr.P1{background:#fde8e8;color:#c0392b}.pr.P2{background:#fff3d6;color:#a86a00}
+td select{padding:3px 6px;border:2px solid;border-radius:6px;background:var(--card);color:var(--tx);font-size:12px}
+.sub{color:var(--sub)}.tw{overflow-x:auto}
+.s{display:none}.s.on{display:block}
+footer{font-size:12px;color:var(--sub);margin:16px 2px}
+@media print{.bar-f,.tabs{display:none}.s{display:block!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>27년 반도체 IMP 공정 AXCELIS 설비 운영 방안</h1>
+  <p>설비 모델: Purion H2 · Purion M2 · Opima XEx &nbsp;|&nbsp; 데이터 기준일: <span id="asof"></span> &nbsp;|&nbsp; 원천 문서: IMP_2027_AXCELIS_operation_plan.md (v0.2)</p>
+  <div class="bar-f">
+    <input id="q" placeholder="검색 (ID, 그룹, 항목)">
+    <select id="fm"><option value="">모델: 전체</option><option>H2</option><option>M2</option><option>XEx</option></select>
+    <select id="fp"><option value="">우선순위: 전체</option><option>P1</option><option>P2</option><option value="-">미지정</option></select>
+    <select id="fs"></select>
+    <select id="fg"></select>
+    <button id="rs">필터 초기화</button>
+  </div>
+</header>
+
+<div class="tabs"><button class="on" data-t="d">대시보드</button><button data-t="t">27년 계획 항목</button><button data-t="y">26년 현황 · 파트 등급</button></div>
+
+<section class="s on" id="d">
+  <div class="grid kpis" id="kpi"></div>
+  <div class="grid two">
+    <div class="card"><h3>상태 분포</h3><div id="st"></div></div>
+    <div class="card"><h3>그룹별 진행 현황 <span class="sub" style="font-weight:400">(클릭하면 해당 그룹만 표시)</span></h3><div id="gp"></div></div>
+  </div>
+</section>
+
+<section class="s" id="t">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0">27년 계획 항목 <span class="sub" id="cnt" style="font-weight:400"></span></h3>
+      <div><button id="csv">CSV 내보내기</button> <button id="rst">상태 초기화</button></div>
+    </div>
+    <div class="tw"><table><thead><tr>
+      <th data-k="id">ID</th><th data-k="g">그룹</th><th data-k="t">항목</th><th data-k="m">모델</th><th data-k="p">우선순위</th><th data-k="s">상태</th>
+    </tr></thead><tbody id="tb"></tbody></table></div>
+  </div>
+</section>
+
+<section class="s" id="y">
+  <div class="grid two">
+    <div class="card"><h3>26년 핵심 지표</h3>
+      <table><tr><th>지표</th><th>26년 실적</th><th>목표</th></tr>
+      <tr><td>BM율</td><td class="sub">TBD</td><td class="sub">TBD</td></tr>
+      <tr><td>설비 가동률</td><td class="sub">TBD</td><td class="sub">TBD</td></tr>
+      <tr><td>Particle 관련 이슈 건수</td><td class="sub">TBD</td><td class="sub">TBD</td></tr>
+      <tr><td>PM 준수율</td><td class="sub">TBD</td><td class="sub">TBD</td></tr></table>
+      <p class="sub">KPI 기준선(27-9-01 ~ 27-9-03) 확정 후 입력됩니다.</p>
+    </div>
+    <div class="card"><h3>26년 Pending 이슈</h3>
+      <p class="sub">등록된 이슈가 없습니다. (데이터 미입력 — md 3장 표 기준 TBD)</p>
+    </div>
+  </div>
+  <div class="card"><h3>파트 등급 기준 (표준안)</h3>
+    <table><tr><th>등급</th><th>정의</th><th>관리 전략</th></tr>
+    <tr><td><b>S</b></td><td>미보유 시 설비 가동 불가</td><td>전략 재고 확보</td></tr>
+    <tr><td><b>A</b></td><td>고장 시 Capa 손실이 큼</td><td>Safety Stock 강화</td></tr>
+    <tr><td><b>B</b></td><td>대체품 또는 수리 가능</td><td>수리·대체 체계</td></tr>
+    <tr><td><b>C</b></td><td>범용품, 조달 용이</td><td>최소 재고 및 JIT</td></tr></table>
+  </div>
+</section>
+
+<footer>상태 변경은 이 브라우저에만 저장됩니다(localStorage). 항목 원본은 스크립트의 RAW 영역(ID|그룹|항목|모델|우선순위|선행)이며, md 문서 4장과 ID가 같습니다. 담당자·기한·목표값은 md에서 확정되면 반영합니다.</footer>
+</div>
+
+<script>
+const ASOF='YYYY-MM-DD (TBD)';
+// ID|그룹|항목|모델|우선순위(-=미지정)|선행(쉼표)
+const RAW=`27-1-01|Particle 제어|Axcelis Full Service 활용|TBD|-|
+27-1-02|Particle 제어|[작성 필요] 추가 Particle 제어 방안|TBD|-|
+27-2-01|LP·Robot|ATM Robot Spare 확보|TBD|-|
+27-2-02|LP·Robot|IVR(InVac Robot) 3.5 Upgrade|TBD|-|
+27-2-03|LP·Robot|IVR 3.1 / 3.0 호환 적극 활용|TBD|-|
+27-3-01|BM율 저감|BM 파트 Spare 확보|TBD|-|
+27-4-01|SW Control|SVID 관리|TBD|-|
+27-4-02|SW Control|ECID 관리|TBD|-|
+27-4-03|SW Control|ECM(EQP Config Manager) 활용|TBD|-|
+27-5-01|PM 고도화|PM 협력사 SOP 제·개정 및 파트 지원 ([작성 필요] 기대 효과)|TBD|-|
+27-5-02|PM 고도화|PM 파트 GEMS 편의성 확보로 엔지니어 공수 절감|TBD|-|
+27-6-01|파트 관리|파트 등급(S/A/B/C) 분류 및 기준 관리 전략 표준화|ALL|-|
+27-7-01|루틴 자동화|EARS 활용|ALL|-|
+27-7-02|루틴 자동화|RPA 활용|ALL|-|
+27-7-03|루틴 자동화|AI agent 활용 장려|ALL|-|
+27-8-01|이력 관리|Shift Handover 데이터 정형화|ALL|-|
+27-8-02|이력 관리|PM 데이터 정형화|ALL|-|
+27-8-03|이력 관리|BM 데이터 정형화|ALL|-|
+27-9-01|KPI 기준선|BM율·가동률·MTBF/MTTR·PM 소요시간·비계획 다운타임 산식/집계 기준 확정|ALL|P1|
+27-9-02|KPI 기준선|26년 실적 기준선(Baseline) 산출 및 반영|ALL|P1|27-9-01
+27-9-03|KPI 기준선|27년 목표값 설정 및 항목별 kpi 연결|ALL|P1|27-9-02
+27-10-01|소모품 수명|Source 계열 소모품 교체 이력·사용 시간 데이터 수집|ALL|P1|27-8-02,27-8-03
+27-10-02|소모품 수명|수명 데이터 기반 PM 주기 최적화|ALL|P1|27-10-01
+27-10-03|소모품 수명|사전(예방) 교체 기준 수립|ALL|P1|27-10-01
+27-11-01|Matching|Matching 관리 항목·허용 범위 정의 (Dose, 균일도, Beam 조건)|ALL|P1|
+27-11-02|Matching|모델 간·호기 간 Matching 현황 점검|ALL|P1|27-11-01
+27-11-03|Matching|Matching 이탈 시 대응 기준 수립|ALL|P1|27-11-01
+27-12-01|Config 형상|호기별 SW/Firmware 버전 Baseline 수립|ALL|P1|
+27-12-02|Config 형상|Config 백업 체계 구축|ALL|P1|27-4-03
+27-12-03|Config 형상|Config Drift 점검 주기 수립|ALL|P1|27-12-01
+27-13-01|Lifecycle|모델별 EOL/단종 위험 파트 리스트 작성|ALL|P1|27-6-01
+27-13-02|Lifecycle|IVR 3.0/3.1/3.5 호환 DB 확장|ALL|P1|27-2-03
+27-13-03|Lifecycle|단종 파트 대체·확보 판단 기준 수립|ALL|P1|27-13-01
+27-18-04|AI 확장|AI agent 데이터 접근 권한·보안 기준 정리|ALL|P1|
+27-18-03|AI 확장|과거 BM/PM 조치 이력 검색 지식베이스 구축|ALL|P2|27-8-02,27-8-03
+27-18-01|AI 확장|알람·로그 기반 BM 원인 자동 분류|ALL|P2|27-8-03
+27-18-02|AI 확장|이상 징후 예측 (소모품·Particle 등)|ALL|P2|27-10-01,27-18-01
+27-14-01|Axcelis 협업|Full Service 활용 범위·내용 정리|ALL|P2|27-1-01
+27-14-02|Axcelis 협업|정기 리뷰 및 이슈 에스컬레이션 경로 수립|ALL|P2|
+27-14-03|Axcelis 협업|기술 공지(개선 사항·패치) 추적 체계|ALL|P2|27-12-01
+27-19-01|리스크·예산|단일 장애점(SPOF) 리스트 작성|ALL|P2|27-6-01
+27-19-02|리스크·예산|27년 항목별 필요 예산 산정|ALL|P2|27-9-03
+27-16-01|수리품|B등급 부품 수리 소요기간(TAT) 현황 파악|ALL|P2|27-6-01
+27-16-02|수리품|수리 업체 이원화 검토|ALL|P2|27-16-01
+27-16-03|수리품|수리품 Pool 운영 기준 수립|ALL|P2|27-16-01
+27-15-01|인력·교육|엔지니어 Skill Matrix 작성 (다기능화)|ALL|P2|
+27-15-02|인력·교육|협력사 PM 인력 교육·인증|ALL|P2|27-5-01
+27-15-03|인력·교육|Opima XEx 교육|XEx|P2|
+27-15-04|인력·교육|야간·Shift 대응 매뉴얼 정비|ALL|P2|27-8-01
+27-17-01|안전·환경|고전압·독성 가스·인터락 점검 항목을 PM SOP에 반영|ALL|P2|27-5-01`
+.split('\n').map(l=>{const[a,b,c,d,e,f]=l.split('|');return{id:a,g:b,t:c,m:d,p:e,d:f?f.split(','):[],s:'planned'}});
+
+const ST={planned:['계획','#8a94a6'],in_progress:['진행중','#2f6fed'],done:['완료','#1a9b5b'],pending:['Pending','#d98a0b'],blocked:['Blocked','#d64545']};
+const $=s=>document.querySelector(s), byId=Object.fromEntries(RAW.map(r=>[r.id,r]));
+const KEY='imp27_status';
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'{}');RAW.forEach(r=>{if(ST[sv[r.id]])r.s=sv[r.id]})}catch(e){}
+const save=()=>{const o={};RAW.forEach(r=>{if(r.s!=='planned')o[r.id]=r.s});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+
+const F={q:'',s:'',p:'',g:'',m:''};let sk=null,sd=1;
+const vis=r=>(!F.q||(r.id+r.g+r.t).toLowerCase().includes(F.q))&&(!F.s||r.s===F.s)&&(!F.p||r.p===F.p)&&(!F.g||r.g===F.g)&&(!F.m||['ALL','TBD',F.m].includes(r.m));
+const wait=r=>r.s==='done'?[]:r.d.filter(x=>byId[x]&&byId[x].s!=='done');
+const seg=l=>{const n=l.length||1;return Object.keys(ST).map(k=>{const c=l.filter(r=>r.s===k).length;return c?`<i style="width:${c/n*100}%;background:${ST[k][1]}" title="${ST[k][0]} ${c}"></i>`:''}).join('')};
+
+function render(){
+  const L=RAW.filter(vis),n=L.length,c=k=>L.filter(r=>r.s===k).length,done=c('done');
+  const p1=L.filter(r=>r.p==='P1'),p1d=p1.filter(r=>r.s==='done').length,wt=L.filter(r=>wait(r).length).length;
+  $('#kpi').innerHTML=[['전체 항목',n,'필터 적용 기준'],['완료율',(n?Math.round(done/n*100):0)+'%',done+' / '+n],['진행중',c('in_progress'),'Pending '+c('pending')+' · Blocked '+c('blocked')],['P1 항목',p1d+' / '+p1.length,'추가 우선 항목 완료'],['선행 대기',wt,'선행 항목 미완료']]
+    .map(([a,b,d])=>`<div class="card kpi"><div class="l">${a}</div><div class="v">${b}</div><div class="d">${d}</div></div>`).join('');
+  $('#st').innerHTML=`<div class="bar big">${seg(L)}</div><div class="lg">${Object.keys(ST).map(k=>`<span><i style="background:${ST[k][1]}"></i>${ST[k][0]} ${c(k)}</span>`).join('')}</div>`;
+  $('#gp').innerHTML=[...new Set(RAW.map(r=>r.g))].map(g=>{const l=L.filter(r=>r.g===g);if(!l.length)return'';const d=l.filter(r=>r.s==='done').length;
+    return`<div class="row${F.g===g?' sel':''}" data-g="${g}"><span class="gn">${g}</span><div class="bar">${seg(l)}</div><span class="gc">${d}/${l.length}</span></div>`}).join('')||'<p class="sub">조건에 맞는 항목이 없습니다.</p>';
+  const R=L.slice();
+  if(sk)R.sort((a,b)=>sd*String(a[sk]).localeCompare(String(b[sk]),'ko',{numeric:true}));
+  $('#cnt').textContent=`(${n} / ${RAW.length})`;
+  $('#tb').innerHTML=R.map(r=>{const w=wait(r);return`<tr><td class="id">${r.id}</td><td>${r.g}</td><td>${r.t}${w.length?`<div class="wt">선행 대기: ${w.join(', ')}</div>`:''}</td><td>${r.m}</td><td><span class="pr ${r.p}">${r.p==='-'?'TBD':r.p}</span></td><td><select data-id="${r.id}" style="border-color:${ST[r.s][1]}">${Object.keys(ST).map(k=>`<option value="${k}"${k===r.s?' selected':''}>${ST[k][0]}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="6" class="sub">조건에 맞는 항목이 없습니다.</td></tr>';
+}
+
+// 초기화 및 이벤트
+$('#asof').textContent=ASOF;
+$('#fs').innerHTML='<option value="">상태: 전체</option>'+Object.keys(ST).map(k=>`<option value="${k}">${ST[k][0]}</option>`).join('');
+$('#fg').innerHTML='<option value="">그룹: 전체</option>'+[...new Set(RAW.map(r=>r.g))].map(g=>`<option>${g}</option>`).join('');
+$('#q').oninput=e=>{F.q=e.target.value.trim().toLowerCase();render()};
+[['fm','m'],['fp','p'],['fs','s'],['fg','g']].forEach(([i,k])=>$('#'+i).onchange=e=>{F[k]=e.target.value;render()});
+$('#rs').onclick=()=>{Object.keys(F).forEach(k=>F[k]='');$('#q').value='';['fm','fp','fs','fg'].forEach(i=>$('#'+i).value='');render()};
+$('#gp').onclick=e=>{const r=e.target.closest('.row');if(!r)return;F.g=F.g===r.dataset.g?'':r.dataset.g;$('#fg').value=F.g;render()};
+$('#tb').onchange=e=>{const r=byId[e.target.dataset.id];if(r){r.s=e.target.value;save();render()}};
+document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{sd=sk===th.dataset.k?-sd:1;sk=th.dataset.k;render()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.s').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
+$('#rst').onclick=()=>{if(confirm('모든 항목의 상태를 "계획"으로 되돌립니다.')){RAW.forEach(r=>r.s='planned');save();render()}};
+$('#csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['ID','그룹','항목','모델','우선순위','상태','선행']].concat(RAW.filter(vis).map(r=>[r.id,r.g,r.t,r.m,r.p==='-'?'TBD':r.p,ST[r.s][0],r.d.join(' ')]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='IMP_2027_items.csv';a.click()};
+render();
+</script>
+</body>
+</html>
